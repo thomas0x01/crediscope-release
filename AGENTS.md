@@ -21,7 +21,7 @@
   时再加 playwright chromium 浏览器冒烟——连通性巡检 + Origin 守卫负向
   + renderMd XSS）+ `packaging-smoke`
   （windows：冻结 sidecar 构建+冒烟+mock 迷你分析）+ `pytest-windows`
-  （windows：平台专项 pytest 子集——路径/编码/子进程终止/冻结模拟等，
+  （windows：平台专项 pytest 子集——路径/编码/子进程终止/冻结模拟/设备凭据目录拒读与真实 DPAPI 等，
   无需 poppler/node/LLM key）+ `packaging-smoke-macos`（macos：冻结
   sidecar 构建+冒烟+mock 迷你分析，镜像 build-macos 的 sidecar 部分）
   `packaging-smoke` 另含真实冻结子进程的 Windows MITM 探针（仅显式 `mitm_probe=true` 时在授权的 CI 临时管理员环境逐次安装并清理 LocalMachine 根证书，代理仅回环；日常/定时 CI 不执行）。
