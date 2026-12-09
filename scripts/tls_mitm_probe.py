@@ -3,7 +3,8 @@
 Local proxy-only check:
     python scripts/tls_mitm_probe.py --self-test
 
-Windows CI check using the real frozen shim and CurrentUser certificate store:
+Windows CI check using the real frozen shim and a temporary LocalMachine root certificate.
+The hosted CI runner must provide the explicitly approved administrator capability:
     python scripts/tls_mitm_probe.py --server src/crediscope-llm/dist/crediscope-server.exe
 """
 from __future__ import annotations
@@ -22,7 +23,6 @@ from pathlib import Path
 
 HOST = "mitm.test"
 URL = f"https://{HOST}/health"
-ROOT_STORE_REG_PATH = "Software\\Microsoft\\SystemCertificates\\Root"
 
 
 def make_certificates(directory: Path) -> tuple[Path, Path, Path, str]:
@@ -129,53 +129,18 @@ def start_proxy(context: ssl.SSLContext) -> tuple[int, threading.Thread, list[Ba
 
 
 def remove_root_certificate(fingerprint: str) -> None:
-    import winreg
-
-    path = ROOT_STORE_REG_PATH + f"\\Certificates\\{fingerprint.upper()}"
-    try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
-    except FileNotFoundError:
-        pass
-    except OSError as exc:
-        print(f"MITM root cleanup failed: {exc}", file=sys.stderr)
+    certutil("-delstore", "Root", fingerprint)
 
 
 def install_root_certificate(root_der: Path, fingerprint: str) -> None:
-    import ctypes
-    import winreg
-    from ctypes import wintypes
-
-    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
-    open_store = crypt32.CertOpenStore
-    open_store.argtypes = [wintypes.LPVOID, wintypes.DWORD, wintypes.HANDLE,
-                           wintypes.DWORD, wintypes.LPVOID]
-    open_store.restype = wintypes.HANDLE
-    add_certificate = crypt32.CertAddEncodedCertificateToStore
-    add_certificate.argtypes = [
-        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(ctypes.c_byte),
-        wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
-    ]
-    add_certificate.restype = wintypes.BOOL
-    close_store = crypt32.CertCloseStore
-    close_store.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-    close_store.restype = wintypes.BOOL
     try:
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, ROOT_STORE_REG_PATH, 0,
-                                winreg.KEY_READ | winreg.KEY_WRITE) as key:
-            store = open_store(4, 0, None, 0, key.handle)
-            if not store:
-                raise OSError(ctypes.get_last_error(), "CertOpenStore(REG) failed")
-            try:
-                data = root_der.read_bytes()
-                buffer = ctypes.create_string_buffer(data)
-                if not add_certificate(store, 1, ctypes.cast(buffer, ctypes.POINTER(ctypes.c_byte)),
-                                       len(data), 3, None):
-                    raise OSError(ctypes.get_last_error(), "CertAddEncodedCertificateToStore failed")
-            finally:
-                close_store(store, 0)
-        certutil("-user", "-store", "Root", fingerprint)
+        certutil("-addstore", "Root", str(root_der))
+        certutil("-store", "Root", fingerprint)
     except BaseException:
-        remove_root_certificate(fingerprint)
+        try:
+            remove_root_certificate(fingerprint)
+        except Exception as cleanup_error:
+            print(f"MITM root cleanup failed: {cleanup_error}", file=sys.stderr)
         raise
 
 

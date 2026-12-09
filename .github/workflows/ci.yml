@@ -17,6 +17,11 @@ on:
         description: '私有仓库 crediscope-llm 的 ref（分支/tag/sha）'
         required: true
         default: 'main'
+      mitm_probe:
+        description: '是否在本次显式授权的临时 Windows 环境执行 MITM 根证书探针'
+        required: false
+        type: boolean
+        default: false
   repository_dispatch:
     types: [main-push]
   schedule:
@@ -373,11 +378,13 @@ jobs:
         run: python src/desktop/scripts/sidecar_smoke.py --server src/crediscope-llm/dist/crediscope-server.exe --app-root src/crediscope-llm --mini-analysis
 
       - name: Checkout MITM probe
+        if: ${{ inputs.mitm_probe }}
         uses: actions/checkout@v5
         with:
           path: ci-harness
 
       - name: Frozen child system-root MITM probe
+        if: ${{ inputs.mitm_probe }}
         timeout-minutes: 5
         run: python ci-harness/scripts/tls_mitm_probe.py --server src/crediscope-llm/dist/crediscope-server.exe
 
