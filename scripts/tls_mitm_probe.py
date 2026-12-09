@@ -22,6 +22,7 @@ from pathlib import Path
 
 HOST = "mitm.test"
 URL = f"https://{HOST}/health"
+ROOT_STORE_REG_PATH = "Software\\Microsoft\\SystemCertificates\\Root"
 
 
 def make_certificates(directory: Path) -> tuple[Path, Path, Path, str]:
@@ -127,16 +128,54 @@ def start_proxy(context: ssl.SSLContext) -> tuple[int, threading.Thread, list[Ba
     return listener.getsockname()[1], thread, errors, listener
 
 
-def install_root_certificate(root_der: Path, fingerprint: str) -> None:
+def remove_root_certificate(fingerprint: str) -> None:
     import winreg
 
-    path = f"Software\\Microsoft\\SystemCertificates\\Root\\Certificates\\{fingerprint.upper()}"
-    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
-        winreg.SetValueEx(key, "Blob", 0, winreg.REG_BINARY, root_der.read_bytes())
+    path = ROOT_STORE_REG_PATH + f"\\Certificates\\{fingerprint.upper()}"
     try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        print(f"MITM root cleanup failed: {exc}", file=sys.stderr)
+
+
+def install_root_certificate(root_der: Path, fingerprint: str) -> None:
+    import ctypes
+    import winreg
+    from ctypes import wintypes
+
+    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+    open_store = crypt32.CertOpenStore
+    open_store.argtypes = [wintypes.LPVOID, wintypes.DWORD, wintypes.HANDLE,
+                           wintypes.DWORD, wintypes.LPVOID]
+    open_store.restype = wintypes.HANDLE
+    add_certificate = crypt32.CertAddEncodedCertificateToStore
+    add_certificate.argtypes = [
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(ctypes.c_byte),
+        wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+    ]
+    add_certificate.restype = wintypes.BOOL
+    close_store = crypt32.CertCloseStore
+    close_store.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    close_store.restype = wintypes.BOOL
+    try:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, ROOT_STORE_REG_PATH, 0,
+                                winreg.KEY_READ | winreg.KEY_WRITE) as key:
+            store = open_store(4, 0, None, 0, key.handle)
+            if not store:
+                raise OSError(ctypes.get_last_error(), "CertOpenStore(REG) failed")
+            try:
+                data = root_der.read_bytes()
+                buffer = ctypes.create_string_buffer(data)
+                if not add_certificate(store, 1, ctypes.cast(buffer, ctypes.POINTER(ctypes.c_byte)),
+                                       len(data), 3, None):
+                    raise OSError(ctypes.get_last_error(), "CertAddEncodedCertificateToStore failed")
+            finally:
+                close_store(store, 0)
         certutil("-user", "-store", "Root", fingerprint)
     except BaseException:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+        remove_root_certificate(fingerprint)
         raise
 
 
@@ -212,7 +251,7 @@ def main() -> int:
             listener.close()
             thread.join(timeout=40)
             if installed:
-                certutil("-user", "-delstore", "Root", fingerprint)
+                remove_root_certificate(fingerprint)
         if thread.is_alive():
             raise RuntimeError("MITM proxy did not exit")
         if errors:
