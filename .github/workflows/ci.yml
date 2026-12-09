@@ -372,6 +372,14 @@ jobs:
       - name: Sidecar smoke test (with mini analysis)
         run: python src/desktop/scripts/sidecar_smoke.py --server src/crediscope-llm/dist/crediscope-server.exe --app-root src/crediscope-llm --mini-analysis
 
+      - name: Checkout MITM probe
+        uses: actions/checkout@v5
+        with:
+          path: ci-harness
+
+      - name: Frozen child system-root MITM probe
+        run: python ci-harness/scripts/tls_mitm_probe.py --server src/crediscope-llm/dist/crediscope-server.exe
+
   # macOS 冻结冒烟（M-10，2026-09-21）：此前 mac 冒烟只在发版 build.yml
   # 的 build-macos 里跑，mac 专属 bug 历史上全靠发版后人工踩。每日 CI
   # 加一条与 packaging-smoke（windows）对等的 mac 腿：构建冻结 sidecar +

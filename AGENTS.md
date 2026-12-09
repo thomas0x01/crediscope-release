@@ -24,6 +24,7 @@
   （windows：平台专项 pytest 子集——路径/编码/子进程终止/冻结模拟等，
   无需 poppler/node/LLM key）+ `packaging-smoke-macos`（macos：冻结
   sidecar 构建+冒烟+mock 迷你分析，镜像 build-macos 的 sidecar 部分）
+  `packaging-smoke` 另含真实冻结子进程的 Windows MITM 探针（临时 CurrentUser 根证书与回环代理，结束清理）。
   + `status`（红绿回写
   主仓 commit，context=`source-ci`）。内置 **wiki 新鲜度检查**：
   wiki_ref 落后内容仓 main 时发 ::warning（不阻断）。
