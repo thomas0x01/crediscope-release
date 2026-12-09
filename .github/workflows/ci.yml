@@ -178,6 +178,13 @@ jobs:
             python -m pytest tests -q
           fi
 
+      - name: Knowledge service isolated performance
+        if: hashFiles('src/crediscope-llm/tests/test_knowledge_service.py') != ''
+        working-directory: src/crediscope-llm
+        env:
+          KNOWLEDGE_SERVICE_PERF: "1"
+        run: python -m pytest tests/test_knowledge_service.py -n 0 -q -s -k 30_concurrent_reads_across_three_versions_p99
+
       # 浏览器冒烟（pw-smoke，2026-09-10）：chromium 真浏览器跑三件——
       # 连通性巡检（Origin/Host 守卫误杀自家请求的 SEC-1 回归哨兵）、
       # 恶意 Origin 403 负向、renderMd XSS 断言。hashFiles 守卫同 jsdom

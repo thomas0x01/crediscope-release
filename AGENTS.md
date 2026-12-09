@@ -25,6 +25,7 @@
   无需 poppler/node/LLM key）+ `packaging-smoke-macos`（macos：冻结
   sidecar 构建+冒烟+mock 迷你分析，镜像 build-macos 的 sidecar 部分）
   `packaging-smoke` 另含真实冻结子进程的 Windows MITM 探针（仅显式 `mitm_probe=true` 时在授权的 CI 临时管理员环境逐次安装并清理 LocalMachine 根证书，代理仅回环；日常/定时 CI 不执行）。
+  知识服务 30 并发/3 版本/300 请求 P99 `<150ms` 门禁由 `Knowledge service isolated performance` 在无其他 pytest worker 时以 `-n 0` 独立执行；全量中的对应 skip 必须由该步补跑，不得放宽阈值或省略。
   + `status`（红绿回写
   主仓 commit，context=`source-ci`）。内置 **wiki 新鲜度检查**：
   wiki_ref 落后内容仓 main 时发 ::warning（不阻断）。
