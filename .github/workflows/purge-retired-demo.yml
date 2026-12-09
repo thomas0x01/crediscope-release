@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Purge and verify the exact retired URL
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_CACHE_PURGE_TOKEN: ${{ secrets.CF_CACHE_PURGE_TOKEN }}
         run: |
           python - <<'PY'
           import json
@@ -25,7 +25,7 @@ jobs:
           request = urllib.request.Request(
               "https://api.cloudflare.com/client/v4/zones/79faf06a900de013d2d47b357a5c9f6a/purge_cache",
               data=json.dumps({"files": [url]}).encode("utf-8"),
-              headers={"Authorization": f"Bearer {__import__('os').environ['CF_API_TOKEN']}",
+              headers={"Authorization": f"Bearer {__import__('os').environ['CF_CACHE_PURGE_TOKEN']}",
                        "Content-Type": "application/json"},
               method="POST")
           with urllib.request.urlopen(request, timeout=30) as response:
