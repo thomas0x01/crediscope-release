@@ -127,6 +127,19 @@ def start_proxy(context: ssl.SSLContext) -> tuple[int, threading.Thread, list[Ba
     return listener.getsockname()[1], thread, errors, listener
 
 
+def install_root_certificate(root_der: Path, fingerprint: str) -> None:
+    import winreg
+
+    path = f"Software\\Microsoft\\SystemCertificates\\Root\\Certificates\\{fingerprint.upper()}"
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, "Blob", 0, winreg.REG_BINARY, root_der.read_bytes())
+    try:
+        certutil("-user", "-store", "Root", fingerprint)
+    except BaseException:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+        raise
+
+
 def certutil(*args: str) -> None:
     result = subprocess.run(["certutil", *args], capture_output=True,
                             text=True, encoding="utf-8", errors="replace", timeout=30)
@@ -187,7 +200,7 @@ def main() -> int:
         installed = False
         try:
             if not args.self_test:
-                certutil("-user", "-addstore", "Root", str(root_der))
+                install_root_certificate(root_der, fingerprint)
                 installed = True
             result = run_probe(command, port, ca_pem)
             if result.returncode or "200\nOK" not in result.stdout.replace("\r\n", "\n"):

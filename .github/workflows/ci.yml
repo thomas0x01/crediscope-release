@@ -378,6 +378,7 @@ jobs:
           path: ci-harness
 
       - name: Frozen child system-root MITM probe
+        timeout-minutes: 5
         run: python ci-harness/scripts/tls_mitm_probe.py --server src/crediscope-llm/dist/crediscope-server.exe
 
   # macOS 冻结冒烟（M-10，2026-09-21）：此前 mac 冒烟只在发版 build.yml
