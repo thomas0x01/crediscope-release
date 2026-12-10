@@ -21,6 +21,10 @@ on:
         description: '下载页内测版 tag（可空，如 v0.1.0-test.25）'
         required: false
         default: ''
+      knowledge_pack:
+        description: '显式离线知识包 ID（如 phosphorus-dd；留空则构建标准完整包；不同知识包须使用不同 release_tag）'
+        required: false
+        default: ''
 
 concurrency:
   # 同一 tag 的两轮构建不得交错上传：后结束的旧提交会覆盖新提交资产
@@ -287,6 +291,7 @@ jobs:
           RESOURCE_KEY_PASSPHRASE: ${{ secrets.RESOURCE_KEY_PASSPHRASE }}
           CREDISCOPE_SOURCE_SHA: ${{ needs.test.outputs.source_sha }}
           CREDISCOPE_RELEASE_BUILD_ID: ${{ needs.test.outputs.build_id }}
+          CREDISCOPE_KNOWLEDGE_PACK: ${{ inputs.knowledge_pack }}
         run: bash src/desktop/scripts/prepare-sidecar.sh
 
       - name: Sidecar smoke test (with mini analysis)
@@ -442,6 +447,7 @@ jobs:
           RESOURCE_KEY_PASSPHRASE: ${{ secrets.RESOURCE_KEY_PASSPHRASE }}
           CREDISCOPE_SOURCE_SHA: ${{ needs.test.outputs.source_sha }}
           CREDISCOPE_RELEASE_BUILD_ID: ${{ needs.test.outputs.build_id }}
+          CREDISCOPE_KNOWLEDGE_PACK: ${{ inputs.knowledge_pack }}
         run: powershell -ExecutionPolicy Bypass -File .\src\desktop\scripts\prepare-sidecar.ps1
 
       - name: Sidecar smoke test (with mini analysis)

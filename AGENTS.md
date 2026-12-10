@@ -32,6 +32,7 @@
   触发：`gh workflow run ci.yml -R thomas0x01/crediscope-release -f source_ref=main`；
   每日 02:37 UTC 兜底跑 main
 - **`build.yml`（Desktop Release）** 固定测试过的应用源码 SHA 和构建号。原生 runner 从 NSIS、DMG 和更新压缩包回读程序、后端和架构。`publish-manifest` 核对同批收据、平台观测时间、五件文件摘要和双平台 updater 签名。R2 `releases/<tag>/candidate-publication.json` 固定已接纳的候选和内测选择，并按运行号和重试号拒绝旧批。GitHub 更换附件时先挂 `candidate-publication-pending.json`，再撤下旧清单。新清单和五件制品核对完成后解除暂停。同批续发保留已校验的附件。正式候选先发布为 prerelease，带后缀的候选可以更新下载页内测区。
+- **`build.yml` 的可选 `knowledge_pack` 输入**：缺省为空，保持标准完整包；填写包 ID（如 `phosphorus-dd`）时向 macOS/Windows 的 sidecar 步骤传递 `CREDISCOPE_KNOWLEDGE_PACK`。不同知识包必须使用不同 `release_tag`，避免复用同一构建并发组和制品路径。
 - **`promote.yml`** 从应用仓主线 `docs/testing/golden-runs/` 读取两份候选回执，从候选 SHA 读取验签器、公钥、渲染器和页面资源。转正在共享 `release-publication` 并发组内预检，拒绝暂停中的候选。发行日期取候选清单附件时间的 UTC 日期。逐站读回 `latest.json`、GitHub Latest、首页、内测指针及仓库镜像后才报告成功。
 - **`read-feedback.yml`（查询产品反馈）**：在本仓执行 `bash scripts/read_recent_feedback.sh 2`，按最后更新时间跨状态返回最近两单的摘要和完整事件。参数范围 1–10。维护者用已登录的 `gh` 发起查询，一次性公钥供 runner 加密，密文制品保留一天；脚本在本机解密并将 JSON 写到标准输出，结束时删除临时密钥。只读查询仅允许仓库所有者从 main 手动触发。
 - **`feedback-followup.yml`（原单追问）**：仓库所有者用 `python3 scripts/send_feedback_followup.py fb_<完整ID>` 从标准输入传入已经确认的追问正文。脚本以临时 Actions secret 传递请求，结束时删除。工作流在 main 核对原单、追加 `needs_info` 后逐字回读。同单已有相同追问时跳过发送。用上条只读入口查看后续补充。
