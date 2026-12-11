@@ -169,6 +169,16 @@ jobs:
           print('All core imports OK')
           "
 
+      # P99 在全量前的干净 runner 阶段独立执行：run 48699940891 两轮全量均绿，
+      # 但约 27 分钟测试后的同项 P99 为 409.76/177.64ms（阈值 150ms）；
+      # 本机同提交原阈值复测 107.03ms。提前只改变测量环境，不放宽阈值或省略补跑。
+      - name: Knowledge service isolated performance
+        if: hashFiles('src/crediscope-llm/tests/test_knowledge_service.py') != ''
+        working-directory: src/crediscope-llm
+        env:
+          KNOWLEDGE_SERVICE_PERF: "1"
+        run: python -m pytest tests/test_knowledge_service.py -n 0 -q -s -k 30_concurrent_reads_across_three_versions_p99
+
       - name: Run tests
         working-directory: src/crediscope-llm
         run: |
@@ -177,13 +187,6 @@ jobs:
           else
             python -m pytest tests -q
           fi
-
-      - name: Knowledge service isolated performance
-        if: hashFiles('src/crediscope-llm/tests/test_knowledge_service.py') != ''
-        working-directory: src/crediscope-llm
-        env:
-          KNOWLEDGE_SERVICE_PERF: "1"
-        run: python -m pytest tests/test_knowledge_service.py -n 0 -q -s -k 30_concurrent_reads_across_three_versions_p99
 
       # 浏览器冒烟（pw-smoke，2026-09-10）：chromium 真浏览器跑三件——
       # 连通性巡检（Origin/Host 守卫误杀自家请求的 SEC-1 回归哨兵）、
