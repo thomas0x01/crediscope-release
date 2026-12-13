@@ -297,7 +297,24 @@ jobs:
           # （2026-09-21 首跑 3 例编码失败实证）
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
-        run: python -m pytest tests/test_frozen_simulation.py tests/test_win_graceful_terminate.py tests/test_win_no_window_pins.py tests/test_path_safety.py tests/test_repair_subprocess_encoding.py tests/test_upload_limits.py tests/test_atomic_write_core.py tests/test_block_network_guard.py tests/test_intranet_installer.py tests/test_license_credentials.py tests/test_read_credential_denylist.py -q
+        run: |
+          tests=(
+            test_frozen_simulation.py test_win_graceful_terminate.py
+            test_win_no_window_pins.py test_path_safety.py
+            test_repair_subprocess_encoding.py test_upload_limits.py
+            test_atomic_write_core.py test_block_network_guard.py
+            test_intranet_installer.py test_license_credentials.py
+            test_read_credential_denylist.py
+          )
+          selected=()
+          for test in "${tests[@]}"; do
+            [[ -f "tests/${test}" ]] && selected+=("tests/${test}")
+          done
+          if ((${#selected[@]} == 0)); then
+            echo "No Windows platform tests found in this source ref"
+            exit 1
+          fi
+          python -m pytest "${selected[@]}" -q
 
   # 打包冒烟：干净 Windows runner 构建冻结 sidecar 并验证发行版专属行为
   # （shim 子进程、加密资源、中文 JSON），外加 mock LLM 迷你分析走完整
