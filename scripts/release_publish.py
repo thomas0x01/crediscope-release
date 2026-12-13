@@ -201,6 +201,67 @@ class _PageLinks(HTMLParser):
             self.sections.pop()
 
 
+def _supports_render_input(script):
+    result = subprocess.run([sys.executable, str(script), "--help"],
+                            capture_output=True, text=True)
+    return result.returncode == 0 and "--render-input" in result.stdout
+
+
+def _legacy_release_page(source, page_input, target):
+    page_input = rc.read_json(page_input)
+    formal, beta = page_input["formal"], page_input["beta"]
+    state = target.parent / "legacy-page-state.json"
+    rc.write_json(state, {"tag": formal["tag"], "notes": formal["notes"]})
+    script = source / "desktop/scripts/gen_release_page.py"
+    stamp = formal["release_date"]
+    quoted_stamp = repr(stamp)
+    runner = (
+        "import sys\n"
+        f"source = open({str(script)!r}, encoding='utf-8').read()\n"
+        f"source = source.replace('datetime.now().strftime(\"%Y-%m-%d\")', {quoted_stamp!r})\n"
+        "sys.argv = sys.argv[1:]\n"
+        "exec(compile(source, sys.argv[0], 'exec'), "
+        "{'__name__': '__main__', '__file__': sys.argv[0]})\n")
+    subprocess.run([
+        sys.executable, "-c", runner, str(script),
+        "--release-tag", formal["tag"], "--notes", formal["notes"],
+        "--pre-tag", beta["tag"] if beta else "", "--state", str(state),
+        "--out", str(target)], check=True)
+    html = (target / "index.html").read_text(encoding="utf-8")
+    for entry in [formal, *([beta] if beta else [])]:
+        old_links = _legacy_downloads(entry["tag"])
+        for platform in (rc.WIN, rc.MAC):
+            html = html.replace(old_links[platform], entry["downloads"][platform])
+    stamp = formal["release_date"]
+    html, count = re.subn(
+        r'<time class="release-date" datetime="[^"]*">[^<]*</time>',
+        f'<time class="release-date" datetime="{stamp}">{stamp}</time>', html, count=1)
+    if count == 0:
+        html, count = re.subn(
+            r'<div class="meta">发布于 [^·]*·',
+            f'<div class="meta">发布于 <time class="release-date" datetime="{stamp}">{stamp}</time> ·',
+            html, count=1)
+    if count != 1:
+        raise ValueError("legacy release page date marker missing")
+    (target / "index.html").write_text(html, encoding="utf-8")
+
+
+def _legacy_latest_json(source, update, target):
+    assets = target.parent / "legacy-updater-assets"
+    assets.mkdir()
+    for platform, entry in update["platforms"].items():
+        asset_name = entry["url"].rsplit("/", 1)[-1]
+        (assets / (asset_name + ".sig")).write_text(entry["signature"], encoding="ascii")
+    subprocess.run([
+        sys.executable, str(source / "desktop/scripts/gen_latest_json.py"),
+        "--repo", HUB, "--tag", update["tag"], "--assets-dir", str(assets),
+        "--out", str(target), "--notes", update["notes"]], check=True)
+    manifest = rc.read_json(target)
+    manifest["pub_date"] = update["pub_date"]
+    manifest["platforms"] = update["platforms"]
+    rc.write_json(target, manifest)
+
+
 def render_outputs(source, output, formal, beta, update):
     scripts = source / "desktop" / "scripts"
     output.mkdir()
@@ -209,8 +270,14 @@ def render_outputs(source, output, formal, beta, update):
     rc.write_json(update_input, update)
     for name, inputs, target in [("gen_release_page.py", page_input, output / "page"),
                                  ("gen_latest_json.py", update_input, output / "latest.json")]:
-        subprocess.run([sys.executable, str(scripts / name), "--render-input", str(inputs),
-                        "--out", str(target)], check=True)
+        script = scripts / name
+        if _supports_render_input(script):
+            subprocess.run([sys.executable, str(script), "--render-input", str(inputs),
+                            "--out", str(target)], check=True)
+        elif name == "gen_release_page.py":
+            _legacy_release_page(source, inputs, target)
+        else:
+            _legacy_latest_json(source, update, target)
     for name in ("index.html", "logo.png", "feishu-qr.png"):
         rc.regular_file(output / "page" / name)
     parser = _PageLinks()
@@ -843,9 +910,14 @@ def prepare_evidence(source, directory, output):
     verify_signatures(source, candidate, directory)
     output.mkdir(parents=True, exist_ok=False)
     update_input = output / "updater-input.json"
-    rc.write_json(update_input, update_entry(candidate, directory, datetime.now(timezone.utc).isoformat()))
-    subprocess.run([sys.executable, str(source / "desktop/scripts/gen_latest_json.py"),
-                    "--render-input", str(update_input), "--out", str(output / "latest.json")], check=True)
+    update = update_entry(candidate, directory, datetime.now(timezone.utc).isoformat())
+    rc.write_json(update_input, update)
+    script = source / "desktop/scripts/gen_latest_json.py"
+    if _supports_render_input(script):
+        subprocess.run([sys.executable, str(script), "--render-input", str(update_input),
+                        "--out", str(output / "latest.json")], check=True)
+    else:
+        _legacy_latest_json(source, update, output / "latest.json")
 
     receipts = {}
     for kind in ("dmg", "updater"):
