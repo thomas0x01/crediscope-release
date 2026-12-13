@@ -1,3 +1,4 @@
+import argparse
 import json
 import re
 import subprocess
@@ -13,14 +14,19 @@ def gh(*args, **kwargs):
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r'fb_[0-9a-f]{32}', sys.argv[1]):
-        sys.exit('Usage: send_feedback_followup.py fb_<full id> (note on stdin)')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('feedback_id')
+    parser.add_argument('--action', choices=('needs_info', 'released'), default='needs_info')
+    args = parser.parse_args()
+    if not re.fullmatch(r'fb_[0-9a-f]{32}', args.feedback_id):
+        sys.exit('Usage: send_feedback_followup.py [--action released] fb_<full id> (note on stdin)')
     note = sys.stdin.read().strip()
     if not note or len(note.encode('utf-16-le')) > 4000:
         sys.exit('Follow-up must contain 1–2000 UTF-16 units')
     handle = uuid.uuid4().hex.upper()
     name = 'FEEDBACK_REQUEST_' + handle
-    request = {'feedback_id': sys.argv[1], 'created_at': datetime.now(timezone.utc).isoformat(), 'note': note}
+    request = {'feedback_id': args.feedback_id, 'created_at': datetime.now(timezone.utc).isoformat(),
+               'note': note, 'action': args.action}
     gh('secret', 'set', name, input=json.dumps(request, ensure_ascii=False))
     try:
         run = gh('workflow', 'run', 'feedback-followup.yml', '--ref', 'main', '-f', 'request_id=' + handle, capture_output=True)

@@ -11,9 +11,12 @@ from feedback_tickets import fetch_ticket_json, ticket_hash
 def deliver(request):
     ticket_id = request['feedback_id']
     note = request['note']
+    action = request.get('action', 'needs_info')
+    if action not in ('needs_info', 'released'):
+        raise ValueError('Invalid follow-up action')
     if not re.fullmatch(r'fb_[0-9a-f]{32}', ticket_id) or not isinstance(note, str) or not note.strip() or len(note.encode('utf-16-le')) > 4000:
         raise ValueError('Invalid follow-up request')
-    payload = {'action': 'needs_info', 'note': note}
+    payload = {'action': action, 'note': note}
 
     def read_records():
         detail = fetch_ticket_json('/' + ticket_id)
