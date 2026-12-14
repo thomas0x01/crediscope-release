@@ -1,15 +1,15 @@
 {
-  "version": "0.2.20",
-  "notes": "· 工作台的「需要你处理」会显示产品反馈追问。点「查看并回复」可在原工单补充，下一轮追问仍会提醒。升级后可继续处理本机已有工单。使用左右并排的 Excel 财报时，请对照原表核实负债和所有者权益。",
-  "pub_date": "2026-11-22T14:00:13.876780+00:00",
+  "version": "0.2.21",
+  "notes": "Crediscope LLM 0.2.21",
+  "pub_date": "2026-12-13T19:06:57Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdVBEUmlsSVRybnhTdDNTQ3hWTi93RWt4YTU4bkt3VENETitVRzg0bjdjdCs0RkFKc2MwNHZHdXl4VmV2bk81R0E1dDc5UWVkeFZVUzU0VW5vVW5UZDdsS3lFU0tCZUFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MzU1NzMyCWZpbGU6Q3JlZGlzY29wZSBMTE0uYXBwLnRhci5negpPc2NWUk13b2FNRS9JRVgydHBFSmhLNVRTaEhzeHZKei9uakVqRDhtUG5lNFp2YXlYeHNqNWsyYllQajlrT25YanJtSUdoNWtyOHlzVTcwRWV3YjVBQT09Cg==",
-      "url": "https://dl.thomas0x00.uk/releases/v0.2.20/Crediscope.LLM.app.tar.gz"
+      "url": "https://dl.thomas0x00.uk/releases/v0.2.21/e508495a1e49b56f451995683f2c303f5fa4a5e7bc69e18749fc042b730cb5b7/Crediscope.LLM.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdVBEUmlsSVRybjFQSnB3a01PdkIwRkZzb2RXU1EwQVhyUjJ2UWhKUC9adjlldCtpWmRtLzFpbDI2YWMzYi9FNnBPTjJJSDRnMDhDNEg4RnFwZGRGMDMrSGFWWEdMdmdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTg4NDc5CWZpbGU6Q3JlZGlzY29wZSBMTE0uYXBwLnRhci5negozMzJRY2o5NDNoaHdWbytpb0NaVFV3bjgyaGlIZytXZ2hXS2I5ampxQXN5S1ROSnMxcGVTWUZENGRhajlEbysvQVNXaHdxdXhDMmNWUXpmZDRzVTRBdz09Cg=="
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdVBEUmlsSVRybnlyd2hYVU4wRnBwaXNjOWo5azdES1RmeXNUb2hPc1JDY3VFcUxtaTJhS1FOSCtTZVgrQjJVRStEQXkrbTRCZlUxdHhGTHVzNTN4V3dsbWxFODVBU3dFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MzU1OTY1CWZpbGU6Q3JlZGlzY29wZSBMTE1fMC4yLjIwX3g2NC1zZXR1cC5leGUKOXN6UVFpdTFHSVRMSnhnNjVOQ1JYbGl3MTFsNFB2dERyM1ZwckJHS1BwYi9OS2kvWVE1N3RDc0kxTi9JUjlNVnNHM1JjbDZxOER2OTNQOHRmd2s3Q2c9PQo=",
-      "url": "https://dl.thomas0x00.uk/releases/v0.2.20/Crediscope.LLM_0.2.20_x64-setup.exe"
+      "url": "https://dl.thomas0x00.uk/releases/v0.2.21/e508495a1e49b56f451995683f2c303f5fa4a5e7bc69e18749fc042b730cb5b7/Crediscope.LLM_0.2.21_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdVBEUmlsSVRybjRhdlhaZXhwZEJkSmJkL3F3MVc0U2FvRmg3dWttNlVMRVFLajZoaGlyN3RWMXFsc25PL0ZpcHZqOHkwN1lFRU5CNjF4cVdCZjRFeVBJMVZ1a3JCeWdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTg4NzA1CWZpbGU6Q3JlZGlzY29wZSBMTE1fMC4yLjIxX3g2NC1zZXR1cC5leGUKSzFuNVVBNUJwQTFMVmNZbGFTaUJELzJmOEp1bWlaL2FFUXJ2TEhoVVFpVTQ5M2VxdDFYS0QxT0ovaWZXOFR1TjdPejNRN3FDWGhCUnV5dUxzQW5iQ0E9PQo="
     }
   }
 }
