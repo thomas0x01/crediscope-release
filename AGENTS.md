@@ -26,12 +26,13 @@
   sidecar 构建+冒烟+mock 迷你分析，镜像 build-macos 的 sidecar 部分）
   `packaging-smoke` 另含真实冻结子进程的 Windows MITM 探针（仅显式 `mitm_probe=true` 时在授权的 CI 临时管理员环境逐次安装并清理 LocalMachine 根证书，代理仅回环；日常/定时 CI 不执行）。
   知识服务在三版本预热后，按 AC-P1-7 以 30 协程、3 轮共 900 请求合并 P99（ASGI 传输，TestClient 仅驱动 lifespan，保留同步路由线程派发与 10 秒栅栏） `<150ms` 且 `>=150ms` 离群请求 ≤3 的门禁由 `Knowledge service isolated performance` 在全量 pytest 前的干净 runner 阶段以 `-n 0` 独立执行；逐轮保留 P99/max 与预热耗时，全部请求继续检查 HTTP 200、版本隔离和 `SQLITE_BUSY`，不得放宽阈值、省略或移到长测后的负载环境。
+  资源暖缓存零内容回读与 120 样本 P99 `<50ms` 由 `Knowledge resource isolated performance` 同样在全量前以 `-n 0` 独立执行并输出成功读数；步骤指定精确 pytest 节点，且用 JUnit 断言恰好 1 项、0 skip，防改名或环境变量漂移造成空转。并行全量保留零内容回读功能项，计时 skip 必须由独立实跑补齐。`ci.yml` 与 `build.yml` 使用同一门禁，不得省略、放宽或只在其中一个工作流执行。
   + `status`（红绿回写
   主仓 commit，context=`source-ci`）。内置 **wiki 新鲜度检查**：
   wiki_ref 落后内容仓 main 时发 ::warning（不阻断）。
   触发：`gh workflow run ci.yml -R thomas0x01/crediscope-release -f source_ref=main`；
   每日 02:37 UTC 兜底跑 main
-- **`build.yml`（Desktop Release）** 固定测试过的应用源码 SHA 和构建号。原生 runner 从 NSIS、DMG 和更新压缩包回读程序、后端和架构。`publish-manifest` 核对同批收据、平台观测时间、五件文件摘要和双平台 updater 签名。R2 `releases/<tag>/candidate-publication.json` 固定已接纳的候选和内测选择，并按运行号和重试号拒绝旧批。GitHub 更换附件时先挂 `candidate-publication-pending.json`，再撤下旧清单。新清单和五件制品核对完成后解除暂停。同批续发保留已校验的附件。正式候选先发布为 prerelease，带后缀的候选可以更新下载页内测区。
+- **`build.yml`（Desktop Release）** 固定测试过的应用源码 SHA 和构建号。测试 job 与 `ci.yml` 一样在全量前独立执行资源暖缓存零回读及 50ms P99 门禁。原生 runner 从 NSIS、DMG 和更新压缩包回读程序、后端和架构。`publish-manifest` 核对同批收据、平台观测时间、五件文件摘要和双平台 updater 签名。R2 `releases/<tag>/candidate-publication.json` 固定已接纳的候选和内测选择，并按运行号和重试号拒绝旧批。GitHub 更换附件时先挂 `candidate-publication-pending.json`，再撤下旧清单。新清单和五件制品核对完成后解除暂停。同批续发保留已校验的附件。正式候选先发布为 prerelease，带后缀的候选可以更新下载页内测区。
 - **`build.yml` 的可选 `knowledge_pack` 输入**：缺省为空，保持标准完整包；填写包 ID（如 `phosphorus-dd`）时向 macOS/Windows 的 sidecar 步骤传递 `CREDISCOPE_KNOWLEDGE_PACK`。不同知识包必须使用不同 `release_tag`，避免复用同一构建并发组和制品路径。
 - **`promote.yml`** 从应用仓主线 `docs/testing/golden-runs/` 读取两份候选回执，从候选 SHA 读取验签器、公钥、渲染器和页面资源。转正在共享 `release-publication` 并发组内预检，拒绝暂停中的候选。发行日期取候选清单附件时间的 UTC 日期。逐站读回 `latest.json`、GitHub Latest、首页、内测指针及仓库镜像后才报告成功。
 - **`read-feedback.yml`（查询产品反馈）**：在本仓执行 `bash scripts/read_recent_feedback.sh 2`，按最后更新时间跨状态返回最近两单的摘要和完整事件。参数范围 1–10。维护者用已登录的 `gh` 发起查询，一次性公钥供 runner 加密，密文制品保留一天；脚本在本机解密并将 JSON 写到标准输出，结束时删除临时密钥。只读查询仅允许仓库所有者从 main 手动触发。
