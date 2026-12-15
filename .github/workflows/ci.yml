@@ -179,6 +179,15 @@ jobs:
           KNOWLEDGE_SERVICE_PERF: "1"
         run: python -m pytest tests/test_knowledge_service.py -n 0 -q -s -k 30_concurrent_reads_across_three_versions_p99
 
+      - name: Knowledge resource isolated performance
+        if: hashFiles('src/crediscope-llm/tests/test_knowledge_preflight_offline.py') != ''
+        working-directory: src/crediscope-llm
+        env:
+          KNOWLEDGE_RESOURCE_PERF: "1"
+        run: |
+          python -m pytest tests/test_knowledge_preflight_offline.py::test_resources_hot_path_p99_and_zero_content_reads -n 0 -q -s --junitxml=/tmp/knowledge-resource-perf.xml
+          python -c "import xml.etree.ElementTree as ET; r = ET.parse('/tmp/knowledge-resource-perf.xml').getroot(); suites = list(r.iter('testsuite')); assert len(suites) == 1, len(suites); a = suites[0].attrib; assert a.get('tests') == '1' and a.get('skipped', '0') == '0' and a.get('failures', '0') == '0' and a.get('errors', '0') == '0', a"
+
       - name: Run tests
         working-directory: src/crediscope-llm
         run: |
