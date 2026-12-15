@@ -25,7 +25,7 @@
   无需 poppler/node/LLM key）+ `packaging-smoke-macos`（macos：冻结
   sidecar 构建+冒烟+mock 迷你分析，镜像 build-macos 的 sidecar 部分）
   `packaging-smoke` 另含真实冻结子进程的 Windows MITM 探针（仅显式 `mitm_probe=true` 时在授权的 CI 临时管理员环境逐次安装并清理 LocalMachine 根证书，代理仅回环；日常/定时 CI 不执行）。
-  知识服务在三版本预热后，以 30 并发、3 轮共 900 请求合并 P99 `<150ms` 且 `>=150ms` 离群请求 ≤3 的门禁由 `Knowledge service isolated performance` 在全量 pytest 前的干净 runner 阶段以 `-n 0` 独立执行；逐轮保留 P99/max 与预热耗时，全部请求继续检查 HTTP 200、版本隔离和 `SQLITE_BUSY`，不得放宽阈值、省略或移到长测后的负载环境。
+  知识服务在三版本预热后，按 AC-P1-7 以 30 协程、3 轮共 900 请求合并 P99（ASGI 传输，TestClient 仅驱动 lifespan，保留同步路由线程派发与 10 秒栅栏） `<150ms` 且 `>=150ms` 离群请求 ≤3 的门禁由 `Knowledge service isolated performance` 在全量 pytest 前的干净 runner 阶段以 `-n 0` 独立执行；逐轮保留 P99/max 与预热耗时，全部请求继续检查 HTTP 200、版本隔离和 `SQLITE_BUSY`，不得放宽阈值、省略或移到长测后的负载环境。
   + `status`（红绿回写
   主仓 commit，context=`source-ci`）。内置 **wiki 新鲜度检查**：
   wiki_ref 落后内容仓 main 时发 ::warning（不阻断）。
